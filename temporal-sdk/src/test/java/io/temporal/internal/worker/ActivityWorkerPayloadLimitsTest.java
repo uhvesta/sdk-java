@@ -190,30 +190,34 @@ public class ActivityWorkerPayloadLimitsTest {
         new RootScopeBuilder()
             .reporter(reporter)
             .reportEvery(com.uber.m3.util.Duration.ofMillis(1));
-    ActivityWorker worker =
-        new ActivityWorker(
-            service,
-            "default",
-            "task_queue",
-            1.0,
-            SingleWorkerOptions.newBuilder()
-                .setIdentity("test_identity")
-                .setBuildId(UUID.randomUUID().toString())
-                .setWorkerInstanceKey(UUID.randomUUID().toString())
-                .setPollerOptions(
-                    PollerOptions.newBuilder()
-                        .setPollerBehavior(new PollerBehaviorSimpleMaximum(1))
-                        .build())
-                .setMetricsScope(metricsScope)
-                .build(),
-            handler,
-            new FixedSizeSlotSupplier<>(10),
-            namespaceCapabilities);
+    try {
+      ActivityWorker worker =
+          new ActivityWorker(
+              service,
+              "default",
+              "task_queue",
+              1.0,
+              SingleWorkerOptions.newBuilder()
+                  .setIdentity("test_identity")
+                  .setBuildId(UUID.randomUUID().toString())
+                  .setWorkerInstanceKey(UUID.randomUUID().toString())
+                  .setPollerOptions(
+                      PollerOptions.newBuilder()
+                          .setPollerBehavior(new PollerBehaviorSimpleMaximum(1))
+                          .build())
+                  .setMetricsScope(metricsScope)
+                  .build(),
+              handler,
+              new FixedSizeSlotSupplier<>(10),
+              namespaceCapabilities);
 
-    assertTrue(worker.start());
-    assertTrue(done.await(10, TimeUnit.SECONDS));
-    worker.shutdown(new ShutdownManager(), false).get();
-    blockPolls.countDown();
-    verification.accept(blockingStub);
+      assertTrue(worker.start());
+      assertTrue(done.await(10, TimeUnit.SECONDS));
+      worker.shutdown(new ShutdownManager(), false).get();
+      blockPolls.countDown();
+      verification.accept(blockingStub);
+    } finally {
+      metricsScope.close();
+    }
   }
 }
